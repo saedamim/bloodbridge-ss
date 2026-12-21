@@ -13,6 +13,7 @@ export async function connectDB() {
   });
   await client.connect();
   db = client.db(env.dbName);
+  await db.collection("users").createIndex({ email: 1 }, { unique: true });
   return db;
 }
 
