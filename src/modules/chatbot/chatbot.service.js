@@ -30,26 +30,36 @@ const callAnthropic = async (messages) => {
   return data.content?.find((b) => b.type === "text")?.text;
 };
 
+// Gemini is sometimes overloaded (503) or rate limited (429): fall back to the next model
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+
 const callGemini = async (messages) => {
-  const model = env.aiModel || "gemini-2.0-flash";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": env.aiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: 500 },
-      }),
+  const models = env.aiModel ? [env.aiModel] : GEMINI_MODELS;
+  let lastError;
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": env.aiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: { maxOutputTokens: 500 },
+        }),
+      }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join("");
     }
-  );
-  if (!res.ok) throw new Error(`Gemini API ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join("");
+    lastError = new Error(`Gemini API (${model}) ${res.status}: ${await res.text()}`);
+    if (![429, 500, 503].includes(res.status)) break; // other errors will not be fixed by another model
+  }
+  throw lastError;
 };
 
 export const askAI = async (messages) => {
