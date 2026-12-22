@@ -3,6 +3,6 @@ export const notFound = (req, res) =>
 
 // eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, req, res, next) => {
-  console.error(err);
+  if (!err.status || err.status >= 500) console.error(err); // expected 4xx errors are not logged
   res.status(err.status || 500).json({ message: err.message || "Internal server error" });
 };
