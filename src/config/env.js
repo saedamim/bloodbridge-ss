@@ -8,4 +8,6 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   stripeKey: process.env.STRIPE_SECRET_KEY,
   aiKey: process.env.AI_API_KEY,
+  aiProvider: process.env.AI_PROVIDER || "anthropic", // "anthropic" | "gemini"
+  aiModel: process.env.AI_MODEL,
 };
