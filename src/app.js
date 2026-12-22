@@ -7,6 +7,7 @@ import usersRoutes from "./modules/users/users.routes.js";
 import donationRoutes from "./modules/donation-requests/donationRequests.routes.js";
 import donorsRoutes from "./modules/users/donors.routes.js";
 import locationsRoutes from "./modules/locations/locations.routes.js";
+import fundingRoutes from "./modules/funding/funding.routes.js";
 import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -31,6 +32,7 @@ app.use("/users", usersRoutes);
 app.use("/donors", donorsRoutes);
 app.use("/locations", locationsRoutes);
 app.use("/donation-requests", donationRoutes);
+app.use("/funding", fundingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
