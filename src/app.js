@@ -9,9 +9,11 @@ import donorsRoutes from "./modules/users/donors.routes.js";
 import locationsRoutes from "./modules/locations/locations.routes.js";
 import fundingRoutes from "./modules/funding/funding.routes.js";
 import statsRoutes from "./modules/stats/stats.routes.js";
+import chatbotRoutes from "./modules/chatbot/chatbot.routes.js";
 import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
+app.set("trust proxy", 1); // correct client IP behind Vercel/Render proxies
 
 app.use(cors({ origin: env.clientUrl.split(","), credentials: true }));
 app.use(express.json());
@@ -35,6 +37,7 @@ app.use("/locations", locationsRoutes);
 app.use("/donation-requests", donationRoutes);
 app.use("/funding", fundingRoutes);
 app.use("/stats", statsRoutes);
+app.use("/chatbot", chatbotRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
