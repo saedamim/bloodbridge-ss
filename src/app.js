@@ -8,6 +8,7 @@ import donationRoutes from "./modules/donation-requests/donationRequests.routes.
 import donorsRoutes from "./modules/users/donors.routes.js";
 import locationsRoutes from "./modules/locations/locations.routes.js";
 import fundingRoutes from "./modules/funding/funding.routes.js";
+import statsRoutes from "./modules/stats/stats.routes.js";
 import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -33,6 +34,7 @@ app.use("/donors", donorsRoutes);
 app.use("/locations", locationsRoutes);
 app.use("/donation-requests", donationRoutes);
 app.use("/funding", fundingRoutes);
+app.use("/stats", statsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
