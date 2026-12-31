@@ -2,8 +2,8 @@
 
 REST API for **BloodBridge**, a blood donation platform that connects donors with people in need of blood in Bangladesh.
 
-- **Live API:** https://your-server.vercel.app
-- **Live site (client):** https://your-client.vercel.app
+- **Live API:** https://bloodbridge-ss-ub5j.vercel.app
+- **Live site (client):** https://bloodbridge-cs.vercel.app
 - **Client repository:** https://github.com/saedamim/bloodbridge-cs
 
 ## Key Features
