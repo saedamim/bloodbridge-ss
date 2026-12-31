@@ -11,6 +11,7 @@ export const env = {
     .filter(Boolean),
   jwtSecret: process.env.JWT_SECRET,
   stripeKey: process.env.STRIPE_SECRET_KEY,
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
   aiKey: process.env.AI_API_KEY,
   aiProvider: process.env.AI_PROVIDER || "gemini", // "anthropic" | "gemini"
   aiModel: process.env.AI_MODEL,

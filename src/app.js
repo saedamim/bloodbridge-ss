@@ -16,6 +16,8 @@ const app = express();
 app.set("trust proxy", 1); // correct client IP behind Vercel/Render proxies
 
 app.use(cors({ origin: env.clientUrls, credentials: true }));
+// Stripe signs the exact bytes it sends, so this route must see the body before it is parsed
+app.use("/funding/webhook", express.raw({ type: "application/json" }));
 app.use(express.json());
 
 // Ensure DB is connected before any request (works locally and serverless)

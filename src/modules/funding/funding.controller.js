@@ -15,6 +15,27 @@ const getStripe = () => {
   return stripe;
 };
 
+// Marks our own payments, in case the same Stripe account is used by other sites
+const APP = "bloodbridge";
+
+// Saves a paid Checkout session once, whether the donor's browser or Stripe's webhook gets here first.
+const recordSession = async (session, name) => {
+  const doc = {
+    name,
+    email: session.metadata.email,
+    amount: session.amount_total / 100,
+    currency: session.currency,
+    paymentIntentId: session.payment_intent,
+    sessionId: session.id,
+    createdAt: new Date(),
+  };
+  try {
+    await funds().updateOne({ sessionId: session.id }, { $setOnInsert: doc }, { upsert: true });
+  } catch (err) {
+    if (err.code !== 11000) throw err; // both arrived at the same moment, and the other one saved it
+  }
+};
+
 const parseAmount = (body) => {
   const amount = Number(body?.amount);
   if (!Number.isFinite(amount) || amount < MIN_AMOUNT || amount > MAX_AMOUNT) {
@@ -42,7 +63,7 @@ export const createCheckout = async (req, res, next) => {
           },
         },
       ],
-      metadata: { email: req.user.email },
+      metadata: { email: req.user.email, app: APP },
       success_url: `${origin}/dashboard/funding?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/dashboard/funding?canceled=1`,
     });
@@ -65,19 +86,40 @@ export const confirmCheckout = async (req, res, next) => {
     if (session.metadata?.email !== req.user.email) throw new HttpError(403, "Forbidden");
     if (session.payment_status !== "paid") throw new HttpError(402, "This payment is not complete");
 
-    const doc = {
-      name: req.user.name,
-      email: req.user.email,
-      amount: session.amount_total / 100,
-      currency: session.currency,
-      paymentIntentId: session.payment_intent,
-      sessionId: session.id,
-      createdAt: new Date(),
-    };
-    await funds().updateOne({ sessionId: session.id }, { $setOnInsert: doc }, { upsert: true });
+    await recordSession(session, req.user.name);
     // read it back, so confirming again returns the original date
     const saved = await funds().findOne({ sessionId: session.id }, { projection: { _id: 0, sessionId: 0 } });
     res.json(saved);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /funding/webhook - Stripe calls this after a payment, even if the donor closed the browser.
+// Any answer other than 2xx makes Stripe send the event again later.
+export const stripeWebhook = async (req, res, next) => {
+  try {
+    if (!env.stripeWebhookSecret) throw new HttpError(500, "Webhook is not configured");
+
+    let event;
+    try {
+      event = getStripe().webhooks.constructEvent(
+        req.body,
+        req.headers["stripe-signature"],
+        env.stripeWebhookSecret
+      );
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      throw new HttpError(400, "Invalid webhook signature");
+    }
+
+    const session = event.data.object;
+    const isPayment = ["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type);
+    if (isPayment && session.payment_status === "paid" && session.metadata?.app === APP) {
+      const user = await collection("user").findOne({ email: session.metadata.email });
+      await recordSession(session, user?.name ?? "Donor");
+    }
+    res.json({ received: true });
   } catch (err) {
     next(err);
   }

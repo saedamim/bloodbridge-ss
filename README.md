@@ -61,6 +61,7 @@ npm run dev
 | `CLIENT_URL` | Allowed client origin(s), comma separated |
 | `JWT_SECRET` | Secret shared with the client to sign / verify JWTs (HS256) |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret (`whsec_...`) of the Stripe webhook that points to `/funding/webhook` |
 | `AI_PROVIDER` | `anthropic` or `gemini` |
 | `AI_API_KEY` | AI provider key |
 | `AI_MODEL` | Optional model override |
@@ -94,6 +95,7 @@ Send `Authorization: Bearer <jwt>` on private routes. The JWT is signed by the c
 | `GET /donors/search` | public |
 | `GET /locations/districts`, `GET /locations/upazilas` | public |
 | `GET /funding`, `POST /funding/checkout`, `POST /funding/confirm`, `POST /funding/create-payment-intent`, `POST /funding` | logged in |
+| `POST /funding/webhook` | Stripe only (signature checked) |
 | `GET /stats`, `GET /stats/requests-chart` | admin, volunteer |
 | `POST /chatbot` | public (rate limited) |
 
@@ -103,3 +105,4 @@ Send `Authorization: Bearer <jwt>` on private routes. The JWT is signed by the c
 2. Add every variable from the table above in **Settings → Environment Variables**.
 3. In MongoDB Atlas, allow `0.0.0.0/0` under Network Access.
 4. Set `CLIENT_URL` to the deployed client URL (no trailing slash).
+5. In Stripe, add a webhook for `https://<server>/funding/webhook` with the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`, then save its signing secret as `STRIPE_WEBHOOK_SECRET` and redeploy.
