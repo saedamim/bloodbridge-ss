@@ -18,12 +18,12 @@ export const searchDonors = async (req, res, next) => {
 
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 100);
-    const users = collection("users");
+    const users = collection("user");
 
     const [data, total] = await Promise.all([
       users
         .find(filter, {
-          projection: { name: 1, email: 1, avatar: 1, bloodGroup: 1, district: 1, upazila: 1 },
+          projection: { name: 1, email: 1, image: 1, bloodGroup: 1, district: 1, upazila: 1 },
         })
         .sort({ name: 1 })
         .skip((page - 1) * limit)

@@ -6,7 +6,8 @@ export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const ASSIGNABLE_ROLES = ["donor", "volunteer", "admin"];
 const STATUSES = ["active", "blocked"];
 
-const users = () => collection("users");
+// Accounts are created by Better Auth in the Next.js client, in the "user" collection
+const users = () => collection("user");
 
 const parseId = (id) => {
   if (!ObjectId.isValid(id)) throw new HttpError(400, "Invalid user id");
@@ -23,43 +24,16 @@ const validateBloodGroup = (value) => {
   return value;
 };
 
-// POST /users - called by the client right after registration.
-// Role and status are always forced server-side (never trusted from the body).
-export const registerUser = async (req, res, next) => {
-  try {
-    const { name, email, avatar, bloodGroup, district, upazila } = req.body;
-    const doc = {
-      name: requireText(name, "name"),
-      email: requireText(email, "email").toLowerCase(),
-      avatar: typeof avatar === "string" ? avatar.trim() : "",
-      bloodGroup: validateBloodGroup(bloodGroup),
-      district: requireText(district, "district"),
-      upazila: requireText(upazila, "upazila"),
-      role: "donor",
-      status: "active",
-      createdAt: new Date(),
-    };
-
-    if (await users().findOne({ email: doc.email })) {
-      throw new HttpError(409, "User already exists");
-    }
-    const { insertedId } = await users().insertOne(doc);
-    res.status(201).json({ _id: insertedId, ...doc });
-  } catch (err) {
-    next(err);
-  }
-};
-
 // GET /users/me
 export const getMe = (req, res) => res.json(req.user);
 
 // PATCH /users/me - email, role and status cannot be changed here
 export const updateMe = async (req, res, next) => {
   try {
-    const { name, avatar, bloodGroup, district, upazila } = req.body;
+    const { name, image, bloodGroup, district, upazila } = req.body;
     const update = {};
     if (name !== undefined) update.name = requireText(name, "name");
-    if (avatar !== undefined) update.avatar = String(avatar).trim();
+    if (image !== undefined) update.image = String(image).trim();
     if (bloodGroup !== undefined) update.bloodGroup = validateBloodGroup(bloodGroup);
     if (district !== undefined) update.district = requireText(district, "district");
     if (upazila !== undefined) update.upazila = requireText(upazila, "upazila");

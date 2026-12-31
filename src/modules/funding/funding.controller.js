@@ -15,13 +15,76 @@ const getStripe = () => {
   return stripe;
 };
 
+const parseAmount = (body) => {
+  const amount = Number(body?.amount);
+  if (!Number.isFinite(amount) || amount < MIN_AMOUNT || amount > MAX_AMOUNT) {
+    throw new HttpError(400, `Amount must be between ${MIN_AMOUNT} and ${MAX_AMOUNT}`);
+  }
+  return amount;
+};
+
+// POST /funding/checkout { amount } - returns the URL of Stripe's hosted payment page
+export const createCheckout = async (req, res, next) => {
+  try {
+    const amount = parseAmount(req.body);
+    // send the donor back to the site they came from, but only if it is one of ours
+    const origin = env.clientUrls.includes(req.headers.origin) ? req.headers.origin : env.clientUrls[0];
+    const session = await getStripe().checkout.sessions.create({
+      mode: "payment",
+      customer_email: req.user.email,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: CURRENCY,
+            unit_amount: Math.round(amount * 100),
+            product_data: { name: "Donation to BloodBridge" },
+          },
+        },
+      ],
+      metadata: { email: req.user.email },
+      success_url: `${origin}/dashboard/funding?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/dashboard/funding?canceled=1`,
+    });
+    res.json({ url: session.url });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /funding/confirm { sessionId } - called when the donor returns from Stripe.
+// Asks Stripe instead of trusting the browser. Safe to call twice: a session is recorded once.
+export const confirmCheckout = async (req, res, next) => {
+  try {
+    const { sessionId } = req.body ?? {};
+    if (typeof sessionId !== "string" || !sessionId.startsWith("cs_")) {
+      throw new HttpError(400, "sessionId is required");
+    }
+
+    const session = await getStripe().checkout.sessions.retrieve(sessionId);
+    if (session.metadata?.email !== req.user.email) throw new HttpError(403, "Forbidden");
+    if (session.payment_status !== "paid") throw new HttpError(402, "This payment is not complete");
+
+    const doc = {
+      name: req.user.name,
+      email: req.user.email,
+      amount: session.amount_total / 100,
+      currency: session.currency,
+      paymentIntentId: session.payment_intent,
+      sessionId: session.id,
+      createdAt: new Date(),
+    };
+    await funds().updateOne({ sessionId: session.id }, { $setOnInsert: doc }, { upsert: true });
+    res.json({ amount: doc.amount, currency: doc.currency });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // POST /funding/create-payment-intent { amount } - amount in dollars
 export const createPaymentIntent = async (req, res, next) => {
   try {
-    const amount = Number(req.body.amount);
-    if (!Number.isFinite(amount) || amount < MIN_AMOUNT || amount > MAX_AMOUNT) {
-      throw new HttpError(400, `Amount must be between ${MIN_AMOUNT} and ${MAX_AMOUNT}`);
-    }
+    const amount = parseAmount(req.body);
 
     const intent = await getStripe().paymentIntents.create({
       amount: Math.round(amount * 100), // Stripe uses the smallest currency unit
@@ -54,6 +117,7 @@ export const saveFund = async (req, res, next) => {
       amount: intent.amount / 100,
       currency: intent.currency,
       paymentIntentId: intent.id,
+      sessionId: intent.id, // no Checkout session here, but sessionId has a unique index
       createdAt: new Date(),
     };
     try {
@@ -76,7 +140,7 @@ export const getFunds = async (req, res, next) => {
 
     const [data, total, sum] = await Promise.all([
       funds()
-        .find({}, { projection: { paymentIntentId: 0 } })
+        .find({}, { projection: { name: 1, amount: 1, currency: 1, createdAt: 1 } })
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)

@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { verifyToken, verifyRole, ROLES } from "../../middlewares/auth.js";
 import {
-  registerUser,
   getMe,
   updateMe,
   getAllUsers,
@@ -10,8 +9,6 @@ import {
 } from "./users.controller.js";
 
 const router = Router();
-
-router.post("/", registerUser);
 
 router.get("/me", verifyToken, getMe);
 router.patch("/me", verifyToken, updateMe);

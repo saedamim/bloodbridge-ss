@@ -9,6 +9,6 @@ if (!email) {
 }
 
 await connectDB();
-const result = await collection("users").updateOne({ email }, { $set: { role: "admin" } });
+const result = await collection("user").updateOne({ email }, { $set: { role: "admin" } });
 console.log(result.matchedCount ? `${email} is now an admin` : `No user found with email ${email}`);
 process.exit(result.matchedCount ? 0 : 1);

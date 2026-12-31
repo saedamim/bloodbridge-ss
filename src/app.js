@@ -15,7 +15,7 @@ import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 const app = express();
 app.set("trust proxy", 1); // correct client IP behind Vercel/Render proxies
 
-app.use(cors({ origin: env.clientUrl.split(","), credentials: true }));
+app.use(cors({ origin: env.clientUrls, credentials: true }));
 app.use(express.json());
 
 // Ensure DB is connected before any request (works locally and serverless)

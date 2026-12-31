@@ -4,13 +4,13 @@ REST API for **BloodBridge**, a blood donation platform that connects donors wit
 
 - **Live API:** https://your-server.vercel.app
 - **Live site (client):** https://your-client.vercel.app
-- **Client repository:** https://github.com/your-username/bloodbridge-client
+- **Client repository:** https://github.com/saedamim/bloodbridge-cs
 
 ## Key Features
 
 - **JWT authentication** with role-based access control (admin, volunteer, donor)
 - **Blocked users** cannot create requests, donate or pay; role and status are read from the database on every request
-- **User management:** registration profile, profile update, block / unblock, make volunteer / admin, pagination and status filter
+- **User management:** profile update, block / unblock, make volunteer / admin, pagination and status filter
 - **Donation requests:** create, edit, delete, public pending list, private details, donate (`pending → inprogress`), finish or cancel (`inprogress → done / canceled`)
 - **Role rules:** donors manage their own requests, admins manage all, volunteers can view all and update status only
 - **Donor search** by blood group, district and upazila (public)
@@ -75,13 +75,12 @@ npm run make-admin -- your@email.com
 
 ## Authentication
 
-Send `Authorization: Bearer <jwt>` on private routes. The JWT is signed by the client with the shared `JWT_SECRET` and must contain `email`. The server loads the user from MongoDB, so the role and status always come from the database.
+Send `Authorization: Bearer <jwt>` on private routes. The JWT is signed by the client with the shared `JWT_SECRET` and must contain `email`. The server loads the user from the `user` collection (created by Better Auth in the client), so the role and status always come from the database.
 
 ## API Overview
 
 | Route | Access |
 |---|---|
-| `POST /users` | public (registration profile) |
 | `GET /auth/me`, `GET/PATCH /users/me` | logged in |
 | `GET /users`, `PATCH /users/:id/status`, `PATCH /users/:id/role` | admin |
 | `GET /donation-requests/public` | public (pending only) |
@@ -94,7 +93,7 @@ Send `Authorization: Bearer <jwt>` on private routes. The JWT is signed by the c
 | `PATCH /donation-requests/:id/status` | owner, admin, volunteer |
 | `GET /donors/search` | public |
 | `GET /locations/districts`, `GET /locations/upazilas` | public |
-| `GET /funding`, `POST /funding/create-payment-intent`, `POST /funding` | logged in |
+| `GET /funding`, `POST /funding/checkout`, `POST /funding/confirm`, `POST /funding/create-payment-intent`, `POST /funding` | logged in |
 | `GET /stats`, `GET /stats/requests-chart` | admin, volunteer |
 | `POST /chatbot` | public (rate limited) |
 

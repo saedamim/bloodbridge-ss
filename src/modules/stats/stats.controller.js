@@ -7,7 +7,7 @@ const STATUSES = ["pending", "inprogress", "done", "canceled"];
 export const getStats = async (req, res, next) => {
   try {
     const [totalDonors, totalRequests, fundSum, byStatus] = await Promise.all([
-      collection("users").countDocuments({ role: "donor" }),
+      collection("user").countDocuments({ role: "donor" }),
       collection("donationRequests").countDocuments(),
       collection("funds")
         .aggregate([{ $group: { _id: null, total: { $sum: "$amount" } } }])

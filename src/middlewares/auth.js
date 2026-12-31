@@ -27,7 +27,7 @@ export const verifyToken = async (req, res, next) => {
     const email = payload.email;
     if (!email) throw new HttpError(401, "Unauthorized: invalid token payload");
 
-    const user = await collection("users").findOne({ email });
+    const user = await collection("user").findOne({ email });
     if (!user) throw new HttpError(401, "Unauthorized: user not found");
 
     req.user = user;
