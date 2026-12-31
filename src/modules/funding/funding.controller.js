@@ -75,7 +75,9 @@ export const confirmCheckout = async (req, res, next) => {
       createdAt: new Date(),
     };
     await funds().updateOne({ sessionId: session.id }, { $setOnInsert: doc }, { upsert: true });
-    res.json({ amount: doc.amount, currency: doc.currency });
+    // read it back, so confirming again returns the original date
+    const saved = await funds().findOne({ sessionId: session.id }, { projection: { _id: 0, sessionId: 0 } });
+    res.json(saved);
   } catch (err) {
     next(err);
   }
